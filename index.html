@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>SCHIZO - Demo Parallax</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+    body {
+      background-color: #030105;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      font-family: 'Courier New', Courier, monospace;
+      color: #fff;
+    }
+    #game-container {
+      position: relative;
+      height: 94vh;
+      aspect-ratio: 4 / 3;
+      max-width: 96vw;
+      border: 2px solid #9d00ff;
+      box-shadow: 0 0 35px rgba(157, 0, 255, 0.35);
+      background: #000;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* TELAS DE INTRO E MENU */
+    .screen {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 10;
+    }
+    .hidden { display: none !important; }
+
+    /* TELA 1: INTRO */
+    #intro-screen {
+      background-color: #000;
+      background-image: 
+        url('assets/tela_intro.jpeg'),
+        url('assets/tela_intro.jpg'), 
+        url('assets/tela_intro.png');
+      background-position: center;
+      background-size: 100% 100%;
+      background-repeat: no-repeat;
+      cursor: pointer;
+    }
+    .aviso-clique {
+      position: absolute;
+      bottom: 4%;
+      left: 50%;
+      transform: translateX(-50%);
+      color: #d400ff;
+      font-size: 18px;
+      font-weight: bold;
+      letter-spacing: 3px;
+      text-shadow: 0 0 10px #d400ff, 2px 2px 4px #000;
+      animation: piscar 1.5s infinite;
+      white-space: nowrap;
+    }
+    @keyframes piscar {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.2; }
+    }
+
+    /* TELA 2: MENU PRINCIPAL */
+    #menu-screen {
+      background-color: #000;
+      background-image: 
+        url('assets/tela_menu.jpeg'),
+        url('assets/tela_menu.jpg'), 
+        url('assets/tela_menu.png');
+      background-position: center;
+      background-size: 100% 100%;
+      background-repeat: no-repeat;
+    }
+    .hitbox-btn {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 44%;
+      height: 12.5%;
+      cursor: pointer;
+      border-radius: 8px;
+      transition: 0.2s;
+    }
+    .hitbox-btn:hover {
+      box-shadow: 0 0 25px rgba(255, 0, 102, 0.9), inset 0 0 15px rgba(255, 0, 102, 0.5);
+      transform: translateX(-50%) scale(1.03);
+    }
+    #btn-iniciar  { top: 26.5%; }
+    #btn-opcoes   { top: 50.5%; cursor: default; }
+    #btn-opcoes:hover { box-shadow: none; transform: translateX(-50%); }
+    #btn-creditos { top: 73.5%; }
+
+    /* TELA DE CRÉDITOS */
+    #modal-creditos {
+      position: absolute;
+      inset: 0;
+      background-color: #000;
+      background-image: 
+        url('assets/creditos.jpeg'),
+        url('assets/creditos.jpg'),
+        url('assets/creditos.png');
+      background-position: center;
+      background-size: 100% 100%;
+      background-repeat: no-repeat;
+      z-index: 25;
+      cursor: pointer;
+    }
+    .fechar-creditos-aviso {
+      position: absolute;
+      bottom: 20px;
+      right: 25px;
+      background: rgba(0,0,0,0.75);
+      color: #ff0066;
+      border: 1px solid #ff0066;
+      padding: 6px 14px;
+      font-size: 14px;
+      font-weight: bold;
+    }
+
+    /* TELA DE GAME OVER / FIM */
+    .modal-box {
+      position: absolute;
+      inset: 0;
+      background: rgba(5, 2, 8, 0.92);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      z-index: 30;
+      padding: 40px;
+    }
+    .modal-titulo {
+      font-size: 48px;
+      color: #ff0066;
+      text-shadow: 0 0 15px #ff0066;
+      margin-bottom: 20px;
+      letter-spacing: 6px;
+    }
+    .modal-texto {
+      font-size: 20px;
+      line-height: 1.6;
+      color: #ddd;
+      max-width: 650px;
+      margin-bottom: 35px;
+    }
+    .btn-voltar {
+      padding: 12px 35px;
+      font-size: 20px;
+      font-family: inherit;
+      font-weight: bold;
+      color: #fff;
+      background: #ff0066;
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 0 15px #ff0066;
+    }
+    .btn-voltar:hover { background: #d400ff; box-shadow: 0 0 15px #d400ff; }
+  </style>
+</head>
+<body>
+
+<div id="game-container">
+  <canvas id="gameCanvas" width="1280" height="720"></canvas>
+
+  <!-- 1. TELA DE INTRO -->
+  <div id="intro-screen" class="screen" onclick="irParaMenu()">
+    <div class="aviso-clique">[ CLIQUE NA PORTA PARA ENTRAR ]</div>
+  </div>
+
+  <!-- 2. TELA DE MENU -->
+  <div id="menu-screen" class="screen hidden">
+    <div id="btn-iniciar" class="hitbox-btn" onclick="iniciarJogo()" title="Iniciar Jogo"></div>
+    <div id="btn-opcoes" class="hitbox-btn" title="Opções"></div>
+    <div id="btn-creditos" class="hitbox-btn" onclick="abrirCreditos()" title="Créditos"></div>
+  </div>
+
+  <!-- TELA DE CRÉDITOS -->
+  <div id="modal-creditos" class="hidden" onclick="fecharCreditos()">
+    <div class="fechar-creditos-aviso">[ CLIQUE PARA VOLTAR ]</div>
+  </div>
+
+  <!-- TELA DE FIM / GAME OVER -->
+  <div id="end-screen" class="modal-box hidden">
+    <div class="modal-titulo" id="end-title">GAME OVER</div>
+    <div class="modal-texto" id="end-desc">Os olhos tomaram conta da sua mente.</div>
+    <button class="btn-voltar" onclick="voltarParaMenuPrincipal()">MENU PRINCIPAL</button>
+  </div>
+</div>
+
+<audio id="bg-music" src="assets/musica.mp4" loop preload="auto"></audio>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const music = document.getElementById('bg-music');
+
+// ============================================================================
+// NAVEGAÇÃO ENTRE TELAS E ÁUDIO
+// ============================================================================
+function irParaMenu() {
+  document.getElementById('intro-screen').classList.add('hidden');
+  document.getElementById('menu-screen').classList.remove('hidden');
+  music.volume = 0.8;
+  music.play().catch(e => console.log("Áudio aguardando interação:", e));
+}
+
+function abrirCreditos() {
+  document.getElementById('modal-creditos').classList.remove('hidden');
+}
+
+function fecharCreditos() {
+  document.getElementById('modal-creditos').classList.add('hidden');
+}
+
+function voltarParaMenuPrincipal() {
+  jogoRodando = false;
+  colapsoAtivo = false;
+  document.getElementById('end-screen').classList.add('hidden');
+  document.getElementById('menu-screen').classList.remove('hidden');
+}
+
+function iniciarJogo() {
+  cameraX = 0;
+  vida = 100;
+  sanidade = 100;
+  colapsoAtivo = false;
+  olhosGameOver = [];
+  avisosFlutuantes = [];
+  player.y = CONFIG.chaoY - player.altura;
+  player.velY = 0;
+  gerarRemedios();
+
+  document.getElementById('menu-screen').classList.add('hidden');
+  document.getElementById('end-screen').classList.add('hidden');
+
+  if (music.paused) {
+    music.play().catch(e => console.error("Erro ao tocar musica:", e));
+  }
+  jogoRodando = true;
+  requestAnimationFrame(gameLoop);
+}
+
+// ============================================================================
+// CARREGADOR INTELIGENTE DE IMAGENS (Testa vários nomes e extensões)
+// ============================================================================
+const CONFIG = {
+  duracaoFaseSegundos: 120,
+  velocidadeJogador: 6,
+  gravidade: 0.7,
+  forcaPulo: -14,
+  chaoY: 600,
+  drenoSanidadeAndando: 0.11
+};
+const DISTANCIA_TOTAL = CONFIG.velocidadeJogador * 60 * CONFIG.duracaoFaseSegundos;
+
+const assets = {};
+// Lista de possíveis nomes para cada item caso tenha ficado diferente na pasta
+const candidatosArquivos = {
+  bg0: ['assets/bg_camada0'],
+  bg1: ['assets/bg_camada1'],
+  bg2: ['assets/bg_camada2'],
+  bg3: ['assets/bg_camada3'],
+  player: ['assets/player'],
+  portaFim: ['assets/porta_fim'],
+  remOpaco: ['assets/remedio_opaco', 'assets/Remedio 1', 'assets/remedio_1'],
+  remSolido: ['assets/remedio_solido', 'assets/remedio_2', 'assets/Remedio 2'],
+  remPote: ['assets/remedio_pote', 'assets/remedio_3', 'assets/Remedio 3'],
+  coracao: ['assets/ui_coracao', 'assets/coracao', 'assets/Coracao', 'assets/coração', 'assets/Coração', 'assets/vida'],
+  olhoNormal: ['assets/normal', 'assets/Normal', 'assets/olho_normal'],
+  olhoTenso: ['assets/tenso', 'assets/Tenso', 'assets/olho_tenso'],
+  olhoInsano: ['assets/insano', 'assets/Insano', 'assets/olho_insano'],
+  casinha: ['assets/ui_casinha', 'assets/Menu', 'assets/menu', 'assets/casinha'],
+  sons: ['assets/sons', 'assets/Sons', 'assets/ui_fone'],
+  menu2: ['assets/ui_menu2', 'assets/Menu (2)', 'assets/menu2', 'assets/Menu2', 'assets/menu (2)'],
+  config: ['assets/ui_config', 'assets/Configurações', 'assets/Configuracoes', 'assets/configuracoes', 'assets/config']
+};
+
+function carregarImagemInteligente(listaNomes) {
+  const extensoes = ['.jpeg', '.jpg', '.png'];
+  const combinacoes = [];
+  listaNomes.forEach(nome => {
+    extensoes.forEach(ext => combinacoes.push(nome + ext));
+  });
+
+  let idx = 0;
+  const img = new Image();
+  img.carregada = false;
+
+  img.onload = () => { img.carregada = true; };
+  img.onerror = () => {
+    idx++;
+    if (idx < combinacoes.length) {
+      img.src = combinacoes[idx];
+    }
+  };
+  img.src = combinacoes[0];
+  return img;
+}
+
+for (let chave in candidatosArquivos) {
+  assets[chave] = carregarImagemInteligente(candidatosArquivos[chave]);
+}
+
+// ============================================================================
+// LÓGICA DO JOGO
+// ============================================================================
+let jogoRodando = false;
+let colapsoAtivo = false;
+let olhosGameOver = [];
+let cameraX = 0;
+let vida = 100;
+let sanidade = 100;
+let tempoGlobal = 0;
+let avisosFlutuantes = [];
+
+// Olhos do fundo (posições fixas no parallax para não piscar aleatoriamente)
+const olhosFundo = [
+  { baseX: 180,  baseY: 160, tam: 75, fase: 0.0 },
+  { baseX: 460,  baseY: 270, tam: 60, fase: 1.3 },
+  { baseX: 740,  baseY: 140, tam: 85, fase: 2.5 },
+  { baseX: 1020, baseY: 240, tam: 68, fase: 3.8 },
+  { baseX: 1210, baseY: 170, tam: 72, fase: 5.0 }
+];
+
+const player = {
+  x: 200,
+  y: CONFIG.chaoY - 110,
+  largura: 60,
+  altura: 110,
+  velY: 0,
+  noChao: true
+};
+
+const teclas = { direita: false, esquerda: false };
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') teclas.direita = true;
+  if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') teclas.esquerda = true;
+  if ((e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') && player.noChao && jogoRodando && !colapsoAtivo) {
+    player.velY = CONFIG.forcaPulo;
+    player.noChao = false;
+  }
+});
+window.addEventListener('keyup', (e) => {
+  if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') teclas.direita = false;
+  if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') teclas.esquerda = false;
+});
+
+// Áreas clicáveis da HUD (Grid 2x2)
+canvas.addEventListener('click', (e) => {
+  if (!jogoRodando) return;
+  const rect = canvas.getBoundingClientRect();
+  const clickX = (e.clientX - rect.left) * (canvas.width / rect.width);
+  const clickY = (e.clientY - rect.top) * (canvas.height / rect.height);
+
+  // Botão Casinha (Menu Principal) - Linha 1, Coluna 1
+  if (clickX >= 30 && clickX <= 82 && clickY >= 18 && clickY <= 56) {
+    voltarParaMenuPrincipal();
+  }
+  // Botão Sons (Muta/Desmuta música) - Linha 2, Coluna 1
+  if (clickX >= 30 && clickX <= 82 && clickY >= 64 && clickY <= 102) {
+    music.muted = !music.muted;
+  }
+});
+
+// ============================================================================
+// REMÉDIOS
+// ============================================================================
+const TIPOS_REMEDIO = [
+  { tipo: 'opaco',  curaSanidade: 15, curaVida: 0,  largura: 42, altura: 34, assetKey: 'remOpaco' },
+  { tipo: 'solido', curaSanidade: 25, curaVida: 5,  largura: 42, altura: 34, assetKey: 'remSolido' },
+  { tipo: 'pote',   curaSanidade: 40, curaVida: 15, largura: 42, altura: 54, assetKey: 'remPote' }
+];
+
+let remedios = [];
+function gerarRemedios() {
+  remedios = [];
+  for (let pos = 1800; pos < DISTANCIA_TOTAL - 1200; pos += 2200) {
+    const sorteio = Math.random();
+    let configRemedio;
+    if (sorteio < 0.55) {
+      configRemedio = TIPOS_REMEDIO[0];
+    } else if (sorteio < 0.85) {
+      configRemedio = TIPOS_REMEDIO[1];
+    } else {
+      configRemedio = TIPOS_REMEDIO[2];
+    }
+
+    remedios.push({
+      ...configRemedio,
+      x: pos + (Math.random() * 500 - 250),
+      y: CONFIG.chaoY - (Math.random() > 0.5 ? 50 : 145),
+      coletado: false
+    });
+  }
+}
+
+function finalizarJogo(venceu) {
+  jogoRodando = false;
+  colapsoAtivo = false;
+  const endScreen = document.getElementById('end-screen');
+  const endTitle = document.getElementById('end-title');
+  const endDesc = document.getElementById('end-desc');
+  endScreen.classList.remove('hidden');
+
+  if (venceu) {
+    endTitle.innerText = "VOCÊ ESCAPOU";
+    endTitle.style.color = "#00f0ff";
+    endDesc.innerText = "Você alcançou a porta no fim do corredor.";
+  } else {
+    endTitle.innerText = "GAME OVER";
+    endTitle.style.color = "#ff0066";
+    endDesc.innerText = "Sua sanidade chegou a 0% e os olhos tomaram conta de tudo.";
+  }
+}
+
+function atualizar() {
+  tempoGlobal += 0.05;
+
+  // Evento de Game Over (0% de Sanidade): olhos INSANOS invadem e cobrem a tela
+  if (colapsoAtivo) {
+    if (olhosGameOver.length < 75) {
+      for (let i = 0; i < 2; i++) {
+        olhosGameOver.push({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          tamanho: 45 + Math.random() * 40,
+          velocidadeCrescimento: 7 + Math.random() * 8,
+          rotacao: (Math.random() - 0.5) * 0.4
+        });
+      }
+    }
+    let todosGigantes = true;
+    olhosGameOver.forEach(olho => {
+      olho.tamanho += olho.velocidadeCrescimento;
+      if (olho.tamanho < 380) todosGigantes = false;
+    });
+
+    if (olhosGameOver.length >= 70 && todosGigantes) {
+      finalizarJogo(false);
+    }
+    return;
+  }
+
+  let estaCaminhando = false;
+  if (teclas.direita) {
+    cameraX += CONFIG.velocidadeJogador;
+    estaCaminhando = true;
+  }
+  if (teclas.esquerda && cameraX > 0) {
+    cameraX -= CONFIG.velocidadeJogador;
+    estaCaminhando = true;
+  }
+
+  player.velY += CONFIG.gravidade;
+  player.y += player.velY;
+  if (player.y >= CONFIG.chaoY - player.altura) {
+    player.y = CONFIG.chaoY - player.altura;
+    player.velY = 0;
+    player.noChao = true;
+  }
+
+  if (estaCaminhando) {
+    sanidade -= CONFIG.drenoSanidadeAndando;
+  }
+
+  if (sanidade <= 0) {
+    sanidade = 0;
+    colapsoAtivo = true;
+    return;
+  }
+
+  remedios.forEach(rem => {
+    if (!rem.coletado) {
+      const telaX = rem.x - cameraX;
+      if (player.x < telaX + rem.largura && player.x + player.largura > telaX &&
+          player.y < rem.y + rem.altura && player.y + player.altura > rem.y) {
+        rem.coletado = true;
+        sanidade = Math.min(100, sanidade + rem.curaSanidade);
+        vida = Math.min(100, vida + rem.curaVida);
+
+        avisosFlutuantes.push({
+          texto: `+${rem.curaSanidade}% SANIDADE`,
+          x: player.x,
+          y: player.y - 15,
+          alpha: 1.0
+        });
+      }
+    }
+  });
+
+  avisosFlutuantes.forEach(av => {
+    av.y -= 1.2;
+    av.alpha -= 0.02;
+  });
+  avisosFlutuantes = avisosFlutuantes.filter(av => av.alpha > 0);
+
+  if (cameraX >= DISTANCIA_TOTAL) finalizarJogo(true);
+}
+
+function desenharCamadaParallax(img, fatorVelocidade, desenharPlaceholder) {
+  const deslocamento = -(cameraX * fatorVelocidade) % canvas.width;
+  if (img && img.carregada) {
+    ctx.drawImage(img, deslocamento, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, deslocamento + canvas.width, 0, canvas.width, canvas.height);
+  } else if (desenharPlaceholder) {
+    desenharPlaceholder(deslocamento);
+  }
+}
+
+function desenharImagemSemFundoPreto(img, x, y, w, h) {
+  ctx.save();
+  ctx.globalCompositeOperation = 'screen';
+  ctx.drawImage(img, x, y, w, h);
+  ctx.restore();
+}
+
+function desenhar() {
+  ctx.save();
+  if (sanidade < 65) {
+    const tremor = (65 - sanidade) * 0.12;
+    ctx.translate((Math.random() - 0.5) * tremor, (Math.random() - 0.5) * tremor);
+  }
+
+  ctx.fillStyle = '#07030c';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // ==========================================================================
+  // CAMADA 0: FUNDO DISTANTE COM O MIX DOS SEUS OLHOS (Normal / Tenso / Insano)
+  // ==========================================================================
+  desenharCamadaParallax(assets.bg0, 0.1, (offset) => {
+    olhosFundo.forEach((olho, idx) => {
+      let ex = ((offset + olho.baseX) + canvas.width) % canvas.width;
+      let ey = olho.baseY + Math.sin(tempoGlobal + olho.fase) * 12;
+
+      // Escolhe qual olho desenhar baseado no nível atual de sanidade (mix dinâmico)
+      let spriteOlho = assets.olhoNormal;
+      if (sanidade < 65) {
+        // Mistura tenso e insano quando a sanidade está baixa
+        spriteOlho = (idx % 3 === 0) ? assets.olhoTenso : assets.olhoInsano;
+      } else if (sanidade < 80) {
+        // Mistura normal e tenso quando a sanidade começa a cair
+        spriteOlho = (idx % 2 === 0) ? assets.olhoTenso : assets.olhoNormal;
+      }
+
+      if (spriteOlho && spriteOlho.carregada) {
+        ctx.save();
+        ctx.globalAlpha = 0.55 + Math.sin(tempoGlobal * 1.5 + olho.fase) * 0.25;
+        desenharImagemSemFundoPreto(spriteOlho, ex, ey, olho.tam, olho.tam);
+        ctx.restore();
+      }
+    });
+  });
+
+  // CAMADA 1: MEIO / PORTAS
+  desenharCamadaParallax(assets.bg1, 0.4, (offset) => {
+    for (let i = 0; i < 3; i++) {
+      let px = ((offset + i * 450) + canvas.width) % canvas.width;
+      ctx.fillStyle = 'rgba(157, 0, 255, 0.12)';
+      ctx.beginPath();
+      ctx.moveTo(px, CONFIG.chaoY);
+      ctx.lineTo(px + 90, CONFIG.chaoY);
+      ctx.lineTo(px + 180, 720);
+      ctx.lineTo(px - 60, 720);
+      ctx.fill();
+      ctx.strokeStyle = '#4a0072';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(px, CONFIG.chaoY - 220, 90, 220);
+    }
+  });
+
+  // CAMADA 2: CHÃO
+  desenharCamadaParallax(assets.bg2, 1.0, () => {
+    ctx.fillStyle = '#11061c';
+    ctx.fillRect(0, CONFIG.chaoY, canvas.width, canvas.height - CONFIG.chaoY);
+    ctx.strokeStyle = '#d400ff';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(0, CONFIG.chaoY);
+    ctx.lineTo(canvas.width, CONFIG.chaoY);
+    ctx.stroke();
+  });
+
+  // Remédios
+  remedios.forEach(rem => {
+    if (!rem.coletado) {
+      const telaX = rem.x - cameraX;
+      if (telaX > -50 && telaX < canvas.width + 50) {
+        const sprite = assets[rem.assetKey];
+        if (sprite && sprite.carregada) {
+          desenharImagemSemFundoPreto(sprite, telaX, rem.y, rem.largura, rem.altura);
+        } else {
+          if (rem.tipo === 'pote') {
+            ctx.fillStyle = '#ff7700';
+            ctx.fillRect(telaX, rem.y + 10, rem.largura, rem.altura - 10);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(telaX - 2, rem.y, rem.largura + 4, 10);
+          } else if (rem.tipo === 'solido') {
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.ellipse(telaX + 18, rem.y + 14, 16, 10, 0, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 3;
+            ctx.fillStyle = '#222222';
+            ctx.beginPath();
+            ctx.ellipse(telaX + 18, rem.y + 14, 16, 10, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          }
+        }
+      }
+    }
+  });
+
+  // Porta Final
+  const portaFinalX = DISTANCIA_TOTAL + player.x - cameraX;
+  if (portaFinalX < canvas.width + 200) {
+    if (assets.portaFim.carregada) {
+      ctx.drawImage(assets.portaFim, portaFinalX, CONFIG.chaoY - 260, 140, 260);
+    } else {
+      ctx.fillStyle = '#ffffff';
+      ctx.shadowColor = '#ffffff';
+      ctx.shadowBlur = 30;
+      ctx.fillRect(portaFinalX, CONFIG.chaoY - 260, 130, 260);
+      ctx.shadowBlur = 0;
+    }
+  }
+
+  // Jogador
+  if (assets.player.carregada) {
+    ctx.drawImage(assets.player, player.x, player.y, player.largura, player.altura);
+  } else {
+    ctx.fillStyle = '#e0e0e0';
+    ctx.fillRect(player.x, player.y, player.largura, player.altura);
+    ctx.strokeStyle = '#d400ff';
+    ctx.strokeRect(player.x, player.y, player.largura, player.altura);
+  }
+
+  // Textos flutuantes
+  avisosFlutuantes.forEach(av => {
+    ctx.fillStyle = `rgba(0, 170, 255, ${av.alpha})`;
+    ctx.font = 'bold 18px Courier New';
+    ctx.fillText(av.texto, av.x, av.y);
+  });
+
+  // Camada Frente
+  desenharCamadaParallax(assets.bg3, 1.5, (offset) => {
+    ctx.fillStyle = 'rgba(3, 1, 5, 0.85)';
+    for (let i = 0; i < 2; i++) {
+      let fx = ((offset + i * 700) + canvas.width) % canvas.width;
+      ctx.fillRect(fx, 0, 45, canvas.height);
+    }
+  });
+
+  desenharInterface();
+
+  // ==========================================================================
+  // GAME OVER (0% DE SANIDADE): OS OLHOS "INSANO" ATACAM E COBREM A TELA
+  // ==========================================================================
+  if (colapsoAtivo) {
+    olhosGameOver.forEach(olho => {
+      if (assets.olhoInsano && assets.olhoInsano.carregada) {
+        ctx.save();
+        ctx.translate(olho.x, olho.y);
+        ctx.rotate(olho.rotacao);
+        // Fundo escuro atrás do olho para cobrir a tela conforme cresce
+        ctx.fillStyle = 'rgba(3, 1, 8, 0.85)';
+        ctx.beginPath();
+        ctx.arc(0, 0, olho.tamanho * 0.42, 0, Math.PI * 2);
+        ctx.fill();
+        // Desenha o seu sprite "insano"
+        desenharImagemSemFundoPreto(
+          assets.olhoInsano,
+          -olho.tamanho / 2,
+          -olho.tamanho / 2,
+          olho.tamanho,
+          olho.tamanho
+        );
+        ctx.restore();
+      } else {
+        // Fallback caso insano não tenha carregado
+        ctx.fillStyle = '#07010d';
+        ctx.strokeStyle = '#9d00ff';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.ellipse(olho.x, olho.y, olho.tamanho * 0.7, olho.tamanho * 0.4, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+    });
+  }
+
+  ctx.restore();
+}
+
+function desenharInterface() {
+  // LINHA 1 DE BOTÕES: Casinha (Menu) + Menu2 (Decorativo)
+  if (assets.casinha.carregada) {
+    desenharImagemSemFundoPreto(assets.casinha, 30, 18, 52, 38);
+  } else {
+    ctx.fillStyle = '#ff0066';
+    ctx.fillRect(30, 18, 52, 36);
+    ctx.fillStyle = '#fff';
+    ctx.font = '12px Courier New';
+    ctx.fillText('MENU', 41, 40);
+  }
+
+  if (assets.menu2.carregada) {
+    desenharImagemSemFundoPreto(assets.menu2, 95, 18, 52, 38);
+  }
+
+  // LINHA 2 DE BOTÕES: Sons (Mutar) + Configurações (Decorativo)
+  if (assets.sons.carregada) {
+    ctx.save();
+    ctx.globalAlpha = music.muted ? 0.35 : 1.0;
+    desenharImagemSemFundoPreto(assets.sons, 30, 64, 52, 38);
+    ctx.restore();
+  } else {
+    ctx.fillStyle = music.muted ? '#444' : '#ff0066';
+    ctx.fillRect(30, 64, 52, 36);
+    ctx.fillStyle = '#fff';
+    ctx.font = '12px Courier New';
+    ctx.fillText(music.muted ? 'MUTE' : 'SOM', 42, 86);
+  }
+
+  if (assets.config.carregada) {
+    desenharImagemSemFundoPreto(assets.config, 95, 64, 52, 38);
+  }
+
+  // Barra de Vida (Rosa)
+  if (assets.coracao.carregada) {
+    desenharImagemSemFundoPreto(assets.coracao, 30, 118, 38, 38);
+  } else {
+    ctx.fillStyle = '#ff0066';
+    ctx.fillRect(35, 124, 25, 25);
+  }
+  ctx.strokeStyle = '#ff0066';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(80, 122, 260, 26);
+  ctx.fillStyle = '#ff0066';
+  ctx.fillRect(83, 125, (254 * (vida / 100)), 20);
+
+  // Barra de Sanidade (Azul) + Olho dinâmico
+  let imgOlhoAtual = assets.olhoNormal;
+  if (sanidade < 65) {
+    imgOlhoAtual = assets.olhoInsano;
+  } else if (sanidade < 80) {
+    imgOlhoAtual = assets.olhoTenso;
+  }
+
+  if (imgOlhoAtual && imgOlhoAtual.carregada) {
+    desenharImagemSemFundoPreto(imgOlhoAtual, 30, 166, 42, 42);
+  } else {
+    ctx.strokeStyle = sanidade < 65 ? '#ff0066' : '#0055ff';
+    ctx.beginPath();
+    ctx.arc(48, 184, 14, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = '#0055ff';
+  ctx.strokeRect(80, 170, 260, 26);
+  ctx.fillStyle = '#0055ff';
+  ctx.fillRect(83, 173, (254 * (sanidade / 100)), 20);
+
+  // Barra de progresso até a porta
+  const progresso = Math.min(1, cameraX / DISTANCIA_TOTAL);
+  ctx.fillStyle = '#aaa';
+  ctx.font = '16px Courier New';
+  ctx.fillText(`SAÍDA: ${Math.floor(progresso * 100)}%`, 980, 42);
+  ctx.strokeStyle = '#9d00ff';
+  ctx.strokeRect(980, 52, 260, 10);
+  ctx.fillStyle = '#d400ff';
+  ctx.fillRect(980, 52, 260 * progresso, 10);
+}
+
+function gameLoop() {
+  if (!jogoRodando) return;
+  atualizar();
+  desenhar();
+  requestAnimationFrame(gameLoop);
+}
+</script>
+
+</body>
+</html>
