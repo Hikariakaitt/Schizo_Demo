@@ -45,9 +45,10 @@
     #intro-screen {
       background-color: #000;
       background-image: 
-        url('assets/tela_intro.jpeg'),
-        url('assets/tela_intro.jpg'), 
-        url('assets/tela_intro.png');
+        url('Assets/tela_intro'),
+        url('Assets/tela_intro.png'),
+        url('Assets/tela_intro.jpg'),
+        url('Assets/tela_intro.jpeg');
       background-position: center;
       background-size: 100% 100%;
       background-repeat: no-repeat;
@@ -75,9 +76,10 @@
     #menu-screen {
       background-color: #000;
       background-image: 
-        url('assets/tela_menu.jpeg'),
-        url('assets/tela_menu.jpg'), 
-        url('assets/tela_menu.png');
+        url('Assets/tela_menu'),
+        url('Assets/tela_menu.jpg'),
+        url('Assets/tela_menu.jpeg'),
+        url('Assets/tela_menu.png');
       background-position: center;
       background-size: 100% 100%;
       background-repeat: no-repeat;
@@ -107,9 +109,10 @@
       inset: 0;
       background-color: #000;
       background-image: 
-        url('assets/creditos.jpeg'),
-        url('assets/creditos.jpg'),
-        url('assets/creditos.png');
+        url('Assets/creditos'),
+        url('Assets/creditos.png'),
+        url('Assets/creditos.jpg'),
+        url('Assets/creditos.jpeg');
       background-position: center;
       background-size: 100% 100%;
       background-repeat: no-repeat;
@@ -199,7 +202,10 @@
   </div>
 </div>
 
-<audio id="bg-music" src="assets/musica.mp4" loop preload="auto"></audio>
+<audio id="bg-music" loop preload="auto">
+  <source src="Assets/musica" type="video/mp4">
+  <source src="Assets/musica.mp4" type="video/mp4">
+</audio>
 
 <script>
 const canvas = document.getElementById('gameCanvas');
@@ -253,7 +259,7 @@ function iniciarJogo() {
 }
 
 // ============================================================================
-// CARREGADOR INTELIGENTE DE IMAGENS (Testa vários nomes e extensões)
+// CARREGADOR INTELIGENTE (Pasta Assets/ com ou sem extensão)
 // ============================================================================
 const CONFIG = {
   duracaoFaseSegundos: 120,
@@ -266,29 +272,29 @@ const CONFIG = {
 const DISTANCIA_TOTAL = CONFIG.velocidadeJogador * 60 * CONFIG.duracaoFaseSegundos;
 
 const assets = {};
-// Lista de possíveis nomes para cada item caso tenha ficado diferente na pasta
 const candidatosArquivos = {
-  bg0: ['assets/bg_camada0'],
-  bg1: ['assets/bg_camada1'],
-  bg2: ['assets/bg_camada2'],
-  bg3: ['assets/bg_camada3'],
-  player: ['assets/player'],
-  portaFim: ['assets/porta_fim'],
-  remOpaco: ['assets/remedio_opaco', 'assets/Remedio 1', 'assets/remedio_1'],
-  remSolido: ['assets/remedio_solido', 'assets/remedio_2', 'assets/Remedio 2'],
-  remPote: ['assets/remedio_pote', 'assets/remedio_3', 'assets/Remedio 3'],
-  coracao: ['assets/ui_coracao', 'assets/coracao', 'assets/Coracao', 'assets/coração', 'assets/Coração', 'assets/vida'],
-  olhoNormal: ['assets/normal', 'assets/Normal', 'assets/olho_normal'],
-  olhoTenso: ['assets/tenso', 'assets/Tenso', 'assets/olho_tenso'],
-  olhoInsano: ['assets/insano', 'assets/Insano', 'assets/olho_insano'],
-  casinha: ['assets/ui_casinha', 'assets/Menu', 'assets/menu', 'assets/casinha'],
-  sons: ['assets/sons', 'assets/Sons', 'assets/ui_fone'],
-  menu2: ['assets/ui_menu2', 'assets/Menu (2)', 'assets/menu2', 'assets/Menu2', 'assets/menu (2)'],
-  config: ['assets/ui_config', 'assets/Configurações', 'assets/Configuracoes', 'assets/configuracoes', 'assets/config']
+  bg0: ['Assets/bg_camada0'],
+  bg1: ['Assets/bg_camada1'],
+  bg2: ['Assets/bg_camada2'],
+  bg3: ['Assets/bg_camada3'],
+  player: ['Assets/player'],
+  portaFim: ['Assets/porta_fim'],
+  remOpaco: ['Assets/remedio_opaco'],
+  remSolido: ['Assets/remedio_solido'],
+  remPote: ['Assets/remedio_pote'],
+  coracao: ['Assets/ui_coracao'],
+  olhoNormal: ['Assets/normal'],
+  olhoTenso: ['Assets/tenso'],
+  olhoInsano: ['Assets/insano'],
+  casinha: ['Assets/ui_casinha'],
+  sons: ['Assets/sons'],
+  menu2: ['Assets/ui_menu', 'Assets/ui_menu2'],
+  config: ['Assets/ui_config']
 };
 
 function carregarImagemInteligente(listaNomes) {
-  const extensoes = ['.jpeg', '.jpg', '.png'];
+  // Primeiro tenta sem extensão (como está na pasta Assets do GitHub), depois com extensões
+  const extensoes = ['', '.jpg', '.jpeg', '.png', '.JPG', '.JPEG', '.PNG'];
   const combinacoes = [];
   listaNomes.forEach(nome => {
     extensoes.forEach(ext => combinacoes.push(nome + ext));
@@ -325,7 +331,6 @@ let sanidade = 100;
 let tempoGlobal = 0;
 let avisosFlutuantes = [];
 
-// Olhos do fundo (posições fixas no parallax para não piscar aleatoriamente)
 const olhosFundo = [
   { baseX: 180,  baseY: 160, tam: 75, fase: 0.0 },
   { baseX: 460,  baseY: 270, tam: 60, fase: 1.3 },
@@ -357,18 +362,15 @@ window.addEventListener('keyup', (e) => {
   if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') teclas.esquerda = false;
 });
 
-// Áreas clicáveis da HUD (Grid 2x2)
 canvas.addEventListener('click', (e) => {
   if (!jogoRodando) return;
   const rect = canvas.getBoundingClientRect();
   const clickX = (e.clientX - rect.left) * (canvas.width / rect.width);
   const clickY = (e.clientY - rect.top) * (canvas.height / rect.height);
 
-  // Botão Casinha (Menu Principal) - Linha 1, Coluna 1
   if (clickX >= 30 && clickX <= 82 && clickY >= 18 && clickY <= 56) {
     voltarParaMenuPrincipal();
   }
-  // Botão Sons (Muta/Desmuta música) - Linha 2, Coluna 1
   if (clickX >= 30 && clickX <= 82 && clickY >= 64 && clickY <= 102) {
     music.muted = !music.muted;
   }
@@ -428,7 +430,6 @@ function finalizarJogo(venceu) {
 function atualizar() {
   tempoGlobal += 0.05;
 
-  // Evento de Game Over (0% de Sanidade): olhos INSANOS invadem e cobrem a tela
   if (colapsoAtivo) {
     if (olhosGameOver.length < 75) {
       for (let i = 0; i < 2; i++) {
@@ -536,21 +537,15 @@ function desenhar() {
   ctx.fillStyle = '#07030c';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  // ==========================================================================
-  // CAMADA 0: FUNDO DISTANTE COM O MIX DOS SEUS OLHOS (Normal / Tenso / Insano)
-  // ==========================================================================
   desenharCamadaParallax(assets.bg0, 0.1, (offset) => {
     olhosFundo.forEach((olho, idx) => {
       let ex = ((offset + olho.baseX) + canvas.width) % canvas.width;
       let ey = olho.baseY + Math.sin(tempoGlobal + olho.fase) * 12;
 
-      // Escolhe qual olho desenhar baseado no nível atual de sanidade (mix dinâmico)
       let spriteOlho = assets.olhoNormal;
       if (sanidade < 65) {
-        // Mistura tenso e insano quando a sanidade está baixa
         spriteOlho = (idx % 3 === 0) ? assets.olhoTenso : assets.olhoInsano;
       } else if (sanidade < 80) {
-        // Mistura normal e tenso quando a sanidade começa a cair
         spriteOlho = (idx % 2 === 0) ? assets.olhoTenso : assets.olhoNormal;
       }
 
@@ -563,7 +558,6 @@ function desenhar() {
     });
   });
 
-  // CAMADA 1: MEIO / PORTAS
   desenharCamadaParallax(assets.bg1, 0.4, (offset) => {
     for (let i = 0; i < 3; i++) {
       let px = ((offset + i * 450) + canvas.width) % canvas.width;
@@ -580,7 +574,6 @@ function desenhar() {
     }
   });
 
-  // CAMADA 2: CHÃO
   desenharCamadaParallax(assets.bg2, 1.0, () => {
     ctx.fillStyle = '#11061c';
     ctx.fillRect(0, CONFIG.chaoY, canvas.width, canvas.height - CONFIG.chaoY);
@@ -592,7 +585,6 @@ function desenhar() {
     ctx.stroke();
   });
 
-  // Remédios
   remedios.forEach(rem => {
     if (!rem.coletado) {
       const telaX = rem.x - cameraX;
@@ -625,7 +617,6 @@ function desenhar() {
     }
   });
 
-  // Porta Final
   const portaFinalX = DISTANCIA_TOTAL + player.x - cameraX;
   if (portaFinalX < canvas.width + 200) {
     if (assets.portaFim.carregada) {
@@ -639,7 +630,6 @@ function desenhar() {
     }
   }
 
-  // Jogador
   if (assets.player.carregada) {
     ctx.drawImage(assets.player, player.x, player.y, player.largura, player.altura);
   } else {
@@ -649,14 +639,12 @@ function desenhar() {
     ctx.strokeRect(player.x, player.y, player.largura, player.altura);
   }
 
-  // Textos flutuantes
   avisosFlutuantes.forEach(av => {
     ctx.fillStyle = `rgba(0, 170, 255, ${av.alpha})`;
     ctx.font = 'bold 18px Courier New';
     ctx.fillText(av.texto, av.x, av.y);
   });
 
-  // Camada Frente
   desenharCamadaParallax(assets.bg3, 1.5, (offset) => {
     ctx.fillStyle = 'rgba(3, 1, 5, 0.85)';
     for (let i = 0; i < 2; i++) {
@@ -667,21 +655,16 @@ function desenhar() {
 
   desenharInterface();
 
-  // ==========================================================================
-  // GAME OVER (0% DE SANIDADE): OS OLHOS "INSANO" ATACAM E COBREM A TELA
-  // ==========================================================================
   if (colapsoAtivo) {
     olhosGameOver.forEach(olho => {
       if (assets.olhoInsano && assets.olhoInsano.carregada) {
         ctx.save();
         ctx.translate(olho.x, olho.y);
         ctx.rotate(olho.rotacao);
-        // Fundo escuro atrás do olho para cobrir a tela conforme cresce
         ctx.fillStyle = 'rgba(3, 1, 8, 0.85)';
         ctx.beginPath();
         ctx.arc(0, 0, olho.tamanho * 0.42, 0, Math.PI * 2);
         ctx.fill();
-        // Desenha o seu sprite "insano"
         desenharImagemSemFundoPreto(
           assets.olhoInsano,
           -olho.tamanho / 2,
@@ -691,7 +674,6 @@ function desenhar() {
         );
         ctx.restore();
       } else {
-        // Fallback caso insano não tenha carregado
         ctx.fillStyle = '#07010d';
         ctx.strokeStyle = '#9d00ff';
         ctx.lineWidth = 4;
@@ -707,7 +689,6 @@ function desenhar() {
 }
 
 function desenharInterface() {
-  // LINHA 1 DE BOTÕES: Casinha (Menu) + Menu2 (Decorativo)
   if (assets.casinha.carregada) {
     desenharImagemSemFundoPreto(assets.casinha, 30, 18, 52, 38);
   } else {
@@ -722,7 +703,6 @@ function desenharInterface() {
     desenharImagemSemFundoPreto(assets.menu2, 95, 18, 52, 38);
   }
 
-  // LINHA 2 DE BOTÕES: Sons (Mutar) + Configurações (Decorativo)
   if (assets.sons.carregada) {
     ctx.save();
     ctx.globalAlpha = music.muted ? 0.35 : 1.0;
@@ -740,7 +720,6 @@ function desenharInterface() {
     desenharImagemSemFundoPreto(assets.config, 95, 64, 52, 38);
   }
 
-  // Barra de Vida (Rosa)
   if (assets.coracao.carregada) {
     desenharImagemSemFundoPreto(assets.coracao, 30, 118, 38, 38);
   } else {
@@ -753,7 +732,6 @@ function desenharInterface() {
   ctx.fillStyle = '#ff0066';
   ctx.fillRect(83, 125, (254 * (vida / 100)), 20);
 
-  // Barra de Sanidade (Azul) + Olho dinâmico
   let imgOlhoAtual = assets.olhoNormal;
   if (sanidade < 65) {
     imgOlhoAtual = assets.olhoInsano;
@@ -774,7 +752,6 @@ function desenharInterface() {
   ctx.fillStyle = '#0055ff';
   ctx.fillRect(83, 173, (254 * (sanidade / 100)), 20);
 
-  // Barra de progresso até a porta
   const progresso = Math.min(1, cameraX / DISTANCIA_TOTAL);
   ctx.fillStyle = '#aaa';
   ctx.font = '16px Courier New';
